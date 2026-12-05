@@ -1,0 +1,73 @@
+/* Centralized Global Color & Theme System */
+:root {
+  --primary: #3156A3;
+  --primary-dark: #20205B;
+  --primary-hover: #263F7B;
+
+  --navy: #171747;
+  --navy-dark: #10102F;
+  --navy-light: #20205B;
+
+  --background: #F8FAFC;
+  --surface: #FFFFFF;
+
+  --text-primary: #171747;
+  --text-secondary: #64748B;
+
+  --border: #E2E8F0;
+  --input-border: #E2E8F0;
+
+  --success: #10B981;
+  --danger: #EF4444;
+  --warning: #F59E0B;
+  --info: #06B6D4;
+
+  --admin-primary: #2563EB;
+  --super-admin-primary: #7C3AED;
+  --user-primary: #10B981;
+
+  /* Derived Surface & Layout Tokens */
+  --primary-light: #EEF2FF;
+  --success-light: #ECFDF5;
+  --warning-light: #FFFBEB;
+  --danger-light: #FEF2F2;
+  --sidebar-bg: var(--navy);
+  --sidebar-hover: var(--navy-light);
+  --sidebar-active: var(--primary);
+  --body-bg: var(--background);
+  --card-bg: var(--surface);
+  --card-header-bg: var(--surface);
+  --table-header-bg: var(--background);
+  --table-hover-bg: #F1F5F9;
+  --border-color: var(--border);
+  --text-main: var(--text-primary);
+  --text-muted: var(--text-secondary);
+  --dark: var(--text-primary);
+  --secondary: var(--text-secondary);
+  --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: 'Playfair Display', Georgia, Cambria, "Times New Roman", Times, serif;
+  --sidebar-width: 260px;
+}
+
+/* Workspace Dark Theme Overrides */
+[data-bs-theme="dark"] {
+  --background: #0B1120;
+  --surface: #111827;
+  --text-primary: #E2E8F0;
+  --text-secondary: #94A3B8;
+  --border: #293548;
+  --input-border: #334155;
+
+  --dark: #F8FAFC;
+  --body-bg: #0B1120;
+  --card-bg: #111827;
+  --card-header-bg: #161F33;
+  --table-header-bg: #1E293B;
+  --table-hover-bg: #1E293B;
+  --sidebar-bg: var(--navy-dark);
+  --sidebar-hover: var(--navy);
+  --sidebar-active: var(--primary);
+  --border-color: #293548;
+  --text-main: #E2E8F0;
+  --text-muted: #94A3B8;
+}

@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}Team Members | TaskFlow Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold text-dark mb-1">Assigned Team Members</h3>
+    <p class="text-muted small mb-0">Members working under your supervision</p>
+  </div>
+  <a href="{% url 'assign_task' %}" class="btn btn-primary btn-sm">
+    <i class="bi bi-plus-circle me-1"></i> Assign Task to Team
+  </a>
+</div>
+
+<div class="row g-4">
+  {% for member in members %}
+    <div class="col-lg-4 col-md-6">
+      <div class="saas-card h-100">
+        <div class="saas-card-body text-center p-4">
+          <div class="avatar fs-3 mb-3" style="width: 64px; height: 64px;">
+            {{ member.username|make_list|first|upper }}
+          </div>
+          <h5 class="fw-bold mb-1">{{ member.get_full_name|default:member.username }}</h5>
+          <p class="text-muted small mb-3">{{ member.email|default:"No email set" }}</p>
+
+          <div class="d-flex justify-content-around border-top border-bottom py-2 mb-3">
+            <div>
+              <div class="fw-bold text-dark">{{ member.tasks.count }}</div>
+              <small class="text-muted">Total Tasks</small>
+            </div>
+            <div>
+              <div class="fw-bold text-success">{{ member.completed_tasks_count }}</div>
+              <small class="text-muted">Completed</small>
+            </div>
+            <div>
+              <div class="fw-bold">
+                {% if member.is_active %}<span class="text-success">Active</span>{% else %}<span class="text-danger">Inactive</span>{% endif %}
+              </div>
+              <small class="text-muted">Status</small>
+            </div>
+          </div>
+
+          <a href="{% url 'all_tasks' %}?q={{ member.username }}" class="btn btn-outline-primary btn-sm w-100">
+            <i class="bi bi-eye me-1"></i> View Member Tasks
+          </a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="saas-card text-center py-5">
+        <i class="bi bi-people fs-1 text-muted"></i>
+        <h5 class="fw-semibold mt-3 text-dark">No Team Members Assigned</h5>
+        <p class="text-muted small">You currently have no team members assigned to you by SuperAdmin.</p>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

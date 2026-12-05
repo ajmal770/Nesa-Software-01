@@ -1,0 +1,5 @@
+[errors]
+bad-override-mutable-attribute = false
+bad-override-param-name = false
+missing-attribute = false
+untyped-import = false

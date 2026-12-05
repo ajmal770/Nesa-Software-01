@@ -1,67 +1,116 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Task Report - {{ task.title }}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="p-4">
+{% extends 'base.html' %}
 
-<div class="container">
+{% block title %}Task Reports | TaskFlow Pro{% endblock %}
 
-    <h2 class="mb-4">Task Report</h2>
-
-    <div class="card mb-4">
-        <div class="card-header bg-dark text-white">
-            Task Details
-        </div>
-        <div class="card-body">
-            <h5 class="card-title">{{ task.title }}</h5>
-
-            {% if task.assigned_to %}
-            <p><strong>Assigned To:</strong> {{ task.assigned_to.username }}</p>
-            {% elif task.assigned_users %}
-            <p><strong>Assigned Users:</strong> 
-                {% for user in task.assigned_users.all %}
-                    {{ user.username }}{% if not forloop.last %}, {% endif %}
-                {% endfor %}
-            </p>
-            {% endif %}
-
-            <p><strong>Status:</strong>
-                {% if task.completed %}
-                    <span class="badge bg-success">Completed</span>
-                {% else %}
-                    <span class="badge bg-secondary">Pending</span>
-                {% endif %}
-            </p>
-
-            {% if task.description %}
-                <p><strong>Description:</strong> {{ task.description }}</p>
-            {% endif %}
-
-            {% if task.date_assigned %}
-                <p><strong>Date Assigned:</strong> {{ task.date_assigned|date:"d M Y H:i" }}</p>
-            {% endif %}
-
-            {% if task.completed and task.date_completed %}
-                <p><strong>Date Completed:</strong> {{ task.date_completed|date:"d M Y H:i" }}</p>
-            {% endif %}
-
-            {% if task.completion_report %}
-                <p><strong>Completion Report:</strong> {{ task.completion_report }}</p>
-            {% endif %}
-
-            {% if task.worked_hours %}
-                <p><strong>Worked Hours:</strong> {{ task.worked_hours }}</p>
-            {% endif %}
-        </div>
-    </div>
-
-    <a href="{% url 'superadmin_task_reports' %}" class="btn btn-secondary">Back to All Reports</a>
-
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold text-dark mb-1">Task Completion Reports</h3>
+    <p class="text-muted small mb-0">Audited completion records, worked hours, and supervisor sign-offs</p>
+  </div>
+  <a href="{% url 'export_tasks_csv' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-download me-1"></i> Export to CSV
+  </a>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<!-- STATS SUMMARY CARD -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div>
+        <div class="stat-value text-success">{{ tasks.count }}</div>
+        <div class="stat-label">Total Completed Tasks</div>
+      </div>
+      <div class="stat-icon bg-success-subtle text-success">
+        <i class="bi bi-check2-all"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div>
+        <div class="stat-value text-primary">{{ total_worked_hours }} hrs</div>
+        <div class="stat-label">Total Logged Hours</div>
+      </div>
+      <div class="stat-icon bg-primary-subtle text-primary">
+        <i class="bi bi-clock-history"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div>
+        <div class="stat-value text-info">
+          {% if tasks.count > 0 %}
+            {{ total_worked_hours|floatformat:1 }}
+          {% else %}
+            0
+          {% endif %}
+        </div>
+        <div class="stat-label">Productive Hours Recorded</div>
+      </div>
+      <div class="stat-icon bg-info-subtle text-info">
+        <i class="bi bi-graph-up-arrow"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REPORTS TABLE -->
+<div class="saas-card">
+  <div class="table-responsive">
+    <table class="saas-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Task Title</th>
+          <th>Completed By</th>
+          <th>Worked Hours</th>
+          <th>Completed At</th>
+          <th>Review Status</th>
+          <th>Report Excerpt</th>
+          <th class="text-end">Full Report</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for task in tasks %}
+          <tr>
+            <td>#{{ task.id }}</td>
+            <td class="fw-semibold">
+              <a href="{% url 'task_detail' task.id %}" class="text-dark text-decoration-none">
+                {{ task.title }}
+              </a>
+            </td>
+            <td>
+              <span class="badge bg-light text-dark border">
+                <i class="bi bi-person me-1"></i>{{ task.assigned_to.username }}
+              </span>
+            </td>
+            <td>
+              <span class="badge bg-light text-dark border fw-bold">{{ task.worked_hours }} hrs</span>
+            </td>
+            <td class="text-muted small">
+              {{ task.completed_at|date:"M d, Y H:i"|default:task.updated_at|date:"M d, Y" }}
+            </td>
+            <td>
+              <span class="badge badge-{{ task.review_status }}">{{ task.get_review_status_display }}</span>
+            </td>
+            <td class="text-muted small" style="max-width: 250px;">
+              {{ task.completion_report|truncatechars:60|default:"No report logged" }}
+            </td>
+            <td class="text-end">
+              <a href="{% url 'task_detail' task.id %}" class="btn btn-sm btn-light border">
+                <i class="bi bi-file-text me-1"></i> Details
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-5">No completed task reports found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

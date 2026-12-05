@@ -1,85 +1,62 @@
 {% extends 'base.html' %}
 
+{% block title %}Complete Task #{{ task.id }} | TaskFlow Pro{% endblock %}
+
 {% block content %}
-<div class="table-container">
-    <h2>Completed Tasks</h2>
-    <table>
-        <thead>
-            <tr>
-                <th>Title</th>
-                <th>Description</th>
-                <th>Status</th>
-                <th>Due Date</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for task in tasks %}
-            <tr>
-                <td>{{ task.title }}</td>
-                <td>{{ task.description }}</td>
-                <td>{{ task.status }}</td>
-                <td>{{ task.due_date }}</td>
-            </tr>
-            {% empty %}
-            <tr>
-                <td colspan="4" style="text-align:center;">No completed tasks found.</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<div class="row justify-content-center">
+  <div class="col-lg-6 col-md-8">
+    <div class="saas-card">
+      <div class="saas-card-header">
+        <h5 class="saas-card-title">
+          <i class="bi bi-check2-circle text-success"></i> Submit Task Completion
+        </h5>
+        <a href="{% url 'task_detail' task.id %}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left me-1"></i> Back to Task
+        </a>
+      </div>
+      <div class="saas-card-body">
+        <div class="border rounded-3 p-3 bg-light mb-4">
+          <h6 class="fw-bold text-dark mb-1">{{ task.title }}</h6>
+          <p class="text-muted small mb-0">{{ task.description|default:"No description" }}</p>
+        </div>
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small required">Completion Report</label>
+            {{ form.completion_report }}
+            {% if form.completion_report.errors %}
+              <div class="text-danger small mt-1">{{ form.completion_report.errors }}</div>
+            {% endif %}
+            <div class="form-text small">Explain what was accomplished and any deliverables produced.</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small required">Worked Hours</label>
+            {{ form.worked_hours }}
+            {% if form.worked_hours.errors %}
+              <div class="text-danger small mt-1">{{ form.worked_hours.errors }}</div>
+            {% endif %}
+            <div class="form-text small">Enter the total hours spent completing this task (e.g. 4.5).</div>
+          </div>
+
+          <div class="alert alert-info py-2 small d-flex align-items-center mb-4">
+            <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+            <div>
+              Submitting this completion will set the task progress to <strong>100%</strong> and send it to your supervisor for review.
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{% url 'task_detail' task.id %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-success">
+              <i class="bi bi-check2-all me-1"></i> Submit Completion
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 </div>
-
-<style>
-body {
-    font-family: 'Inter', sans-serif;
-    background: #f5f5f5;
-    padding: 40px;
-}
-
-.table-container {
-    max-width: 800px;
-    margin: 0 auto;
-    background: #fff;
-    padding: 30px;
-    border-radius: 16px;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.2);
-}
-
-h2 {
-    text-align: center;
-    margin-bottom: 20px;
-    font-size: 26px;
-    color: #222;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-th, td {
-    padding: 12px;
-    text-align: left;
-    border-bottom: 1px solid #ddd;
-}
-
-th {
-    background: linear-gradient(135deg, #6a11cb, #2575fc);
-    color: #fff;
-}
-
-tr:hover {
-    background: #f1f1f1;
-}
-
-@media (max-width: 600px) {
-    .table-container {
-        padding: 20px;
-    }
-
-    h2 {
-        font-size: 22px;
-    }
-}
-</style>
 {% endblock %}

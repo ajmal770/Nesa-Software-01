@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+
+{% block title %}System Analytics | TaskFlow Pro{% endblock %}
+
+{% block extra_head %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold text-dark mb-1">Analytics &amp; Reporting</h3>
+    <p class="text-muted small mb-0">Real-time charts on task distributions, team performance, and workload</p>
+  </div>
+  <a href="{% url 'export_tasks_csv' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-download me-1"></i> Export Data
+  </a>
+</div>
+
+<!-- TOP SUMMARY CARDS -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6 col-lg-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-value text-primary">{{ total_tasks }}</div>
+        <div class="stat-label">Total Work Items</div>
+      </div>
+      <div class="stat-icon bg-primary-subtle text-primary">
+        <i class="bi bi-kanban"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-lg-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-value text-success">{{ completion_rate }}%</div>
+        <div class="stat-label">Completion Rate ({{ completed_tasks_count }})</div>
+      </div>
+      <div class="stat-icon bg-success-subtle text-success">
+        <i class="bi bi-check2-circle"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-lg-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-value text-info">{{ total_hours }}</div>
+        <div class="stat-label">Total Logged Hours</div>
+      </div>
+      <div class="stat-icon bg-info-subtle text-info">
+        <i class="bi bi-clock-history"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-lg-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-value text-danger">{{ overdue_tasks_count }}</div>
+        <div class="stat-label">Overdue Tasks</div>
+      </div>
+      <div class="stat-icon bg-danger-subtle text-danger">
+        <i class="bi bi-exclamation-circle"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHARTS ROW -->
+<div class="row mb-4">
+  <div class="col-lg-6 mb-4">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <h5 class="saas-card-title"><i class="bi bi-pie-chart text-primary"></i> Task Status Distribution</h5>
+      </div>
+      <div class="saas-card-body d-flex justify-content-center align-items-center">
+        {% if total_tasks > 0 %}
+          <div style="max-width: 320px; width: 100%;">
+            <canvas id="statusChart"></canvas>
+          </div>
+        {% else %}
+          <div class="text-center text-muted py-5">
+            <i class="bi bi-pie-chart fs-1 d-block mb-2 opacity-50"></i>
+            No tasks available to chart yet.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6 mb-4">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <h5 class="saas-card-title"><i class="bi bi-bar-chart text-primary"></i> Priority Breakdown</h5>
+      </div>
+      <div class="saas-card-body d-flex justify-content-center align-items-center">
+        {% if total_tasks > 0 %}
+          <div style="max-width: 380px; width: 100%;">
+            <canvas id="priorityChart"></canvas>
+          </div>
+        {% else %}
+          <div class="text-center text-muted py-5">
+            <i class="bi bi-bar-chart fs-1 d-block mb-2 opacity-50"></i>
+            No priority data available yet.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LEADERBOARD ROW -->
+<div class="saas-card">
+  <div class="saas-card-header">
+    <h5 class="saas-card-title"><i class="bi bi-trophy text-warning"></i> Top Performing Team Members</h5>
+  </div>
+  <div class="table-responsive">
+    <table class="saas-table">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Team Member</th>
+          <th>Role</th>
+          <th>Completed Tasks</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for member in top_performers %}
+          <tr>
+            <td>
+              <span class="badge bg-light text-dark border fw-bold">#{{ forloop.counter }}</span>
+            </td>
+            <td class="fw-semibold">
+              <div class="d-flex align-items-center gap-2">
+                <span class="avatar" style="width: 28px; height: 28px; font-size: 0.75rem;">
+                  {{ member.username|make_list|first|upper }}
+                </span>
+                {{ member.username }}
+              </div>
+            </td>
+            <td>
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                {{ member.get_role_display }}
+              </span>
+            </td>
+            <td>
+              <span class="badge bg-success-subtle text-success fw-bold px-3 py-1">
+                {{ member.completed_count }} completed
+              </span>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="4" class="text-center text-muted py-4">No completed tasks recorded yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{{ status_counts|json_script:"status-counts-data" }}
+{{ priority_counts|json_script:"priority-counts-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var statusEl = document.getElementById('status-counts-data');
+    var priorityEl = document.getElementById('priority-counts-data');
+    var statusCanvas = document.getElementById('statusChart');
+    var priorityCanvas = document.getElementById('priorityChart');
+
+    if (!statusCanvas || !priorityCanvas || typeof Chart === 'undefined') {
+      return;
+    }
+
+    var statusData = statusEl ? JSON.parse(statusEl.textContent || '{}') : {};
+    var priorityData = priorityEl ? JSON.parse(priorityEl.textContent || '{}') : {};
+
+    function getThemeColors() {
+      var isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+      return {
+        textColor: isDark ? '#cbd5e1' : '#475569',
+        gridColor: isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)',
+        borderColor: isDark ? '#111827' : '#ffffff'
+      };
+    }
+
+    var themeColors = getThemeColors();
+
+    var statusChart = new Chart(statusCanvas, {
+      type: 'doughnut',
+      data: {
+        labels: ['Pending', 'In Progress', 'Completed'],
+        datasets: [{
+          data: [
+            statusData.pending || 0,
+            statusData.in_progress || 0,
+            statusData.completed || 0
+          ],
+          backgroundColor: ['#94a3b8', '#3b82f6', '#10b981'],
+          borderWidth: 2,
+          borderColor: themeColors.borderColor
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: themeColors.textColor }
+          }
+        }
+      }
+    });
+
+    var priorityChart = new Chart(priorityCanvas, {
+      type: 'bar',
+      data: {
+        labels: ['Low', 'Medium', 'High', 'Urgent'],
+        datasets: [{
+          label: 'Tasks',
+          data: [
+            priorityData.low || 0,
+            priorityData.medium || 0,
+            priorityData.high || 0,
+            priorityData.urgent || 0
+          ],
+          backgroundColor: ['#cbd5e1', '#60a5fa', '#f97316', '#ef4444'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            ticks: { color: themeColors.textColor },
+            grid: { display: false }
+          },
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0, color: themeColors.textColor },
+            grid: { color: themeColors.gridColor }
+          }
+        }
+      }
+    });
+
+    // Keep Chart.js colors synchronized when toggling Dark/Light mode
+    var observer = new MutationObserver(function(mutations) {
+      mutations.forEach(function(mutation) {
+        if (mutation.attributeName === 'data-bs-theme') {
+          var nextColors = getThemeColors();
+          statusChart.data.datasets[0].borderColor = nextColors.borderColor;
+          statusChart.options.plugins.legend.labels.color = nextColors.textColor;
+          statusChart.update();
+
+          priorityChart.options.scales.x.ticks.color = nextColors.textColor;
+          priorityChart.options.scales.y.ticks.color = nextColors.textColor;
+          priorityChart.options.scales.y.grid.color = nextColors.gridColor;
+          priorityChart.update();
+        }
+      });
+    });
+
+    observer.observe(document.documentElement, { attributes: true });
+  });
+</script>
+{% endblock %}

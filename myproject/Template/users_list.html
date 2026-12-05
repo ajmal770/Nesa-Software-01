@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}User Management | TaskFlow Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold text-dark mb-1">User Management</h3>
+    <p class="text-muted small mb-0">Total system accounts: {{ total_count }}</p>
+  </div>
+  <a href="{% url 'create_user' %}" class="btn btn-primary">
+    <i class="bi bi-person-plus-fill me-1"></i> Add New User / Admin
+  </a>
+</div>
+
+<!-- SEARCH & FILTERS CARD -->
+<div class="saas-card mb-4">
+  <div class="saas-card-body p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" value="{{ search_query }}" class="form-control border-start-0" placeholder="Search by name, username or email...">
+        </div>
+      </div>
+      <div class="col-md-2">
+        <select name="role" class="form-select">
+          <option value="">All Roles</option>
+          <option value="superadmin" {% if role_filter == 'superadmin' %}selected{% endif %}>SuperAdmin</option>
+          <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
+          <option value="user" {% if role_filter == 'user' %}selected{% endif %}>User</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="status" class="form-select">
+          <option value="">All Statuses</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="admin" class="form-select">
+          <option value="">All Admins</option>
+          {% for a in admins %}
+            <option value="{{ a.id }}" {% if admin_filter == a.id|stringformat:"s" %}selected{% endif %}>{{ a.username }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        {% if search_query or role_filter or status_filter or admin_filter %}
+          <a href="{% url 'users_list' %}" class="btn btn-outline-secondary" title="Clear Filters"><i class="bi bi-x-lg"></i></a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- USERS TABLE -->
+<div class="saas-card">
+  <div class="table-responsive">
+    <table class="saas-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Assigned Admin</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in page_obj %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="avatar" style="width: 32px; height: 32px; font-size: 0.8rem;">
+                  {{ u.username|make_list|first|upper }}
+                </span>
+                <div>
+                  <div class="fw-semibold text-dark">{{ u.username }}</div>
+                  {% if u.get_full_name %}<small class="text-muted">{{ u.get_full_name }}</small>{% endif %}
+                </div>
+              </div>
+            </td>
+            <td class="text-muted small">{{ u.email|default:"-" }}</td>
+            <td>
+              <span class="badge {% if u.role == 'superadmin' %}bg-primary-subtle text-primary border-primary-subtle{% elif u.role == 'admin' %}bg-success-subtle text-success border-success-subtle{% else %}bg-secondary-subtle text-secondary border-secondary-subtle{% endif %} border">
+                {{ u.get_role_display }}
+              </span>
+            </td>
+            <td>
+              {% if u.assigned_admin %}
+                <span class="badge bg-light text-dark border">
+                  <i class="bi bi-shield-check text-success me-1"></i>{{ u.assigned_admin.username }}
+                </span>
+              {% else %}
+                <span class="text-muted small">None</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.is_active %}
+                <span class="badge bg-success-subtle text-success"><i class="bi bi-check-circle me-1"></i>Active</span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger"><i class="bi bi-x-circle me-1"></i>Inactive</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small">{{ u.date_joined|date:"M d, Y" }}</td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <!-- Toggle Status Button (POST form) -->
+                {% if u != request.user %}
+                  <form method="post" action="{% url 'toggle_user_status' u.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-light border" title="{% if u.is_active %}Deactivate{% else %}Activate{% endif %}">
+                      <i class="bi {% if u.is_active %}bi-person-slash text-warning{% else %}bi-person-check text-success{% endif %}"></i>
+                    </button>
+                  </form>
+                {% endif %}
+
+                <a href="{% url 'edit_user' u.id %}" class="btn btn-light border" title="Edit User">
+                  <i class="bi bi-pencil"></i>
+                </a>
+
+                {% if u != request.user %}
+                  <a href="{% url 'delete_user' u.id %}" class="btn btn-light border text-danger" title="Delete User">
+                    <i class="bi bi-trash"></i>
+                  </a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">No users match your criteria.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PAGINATION -->
+  {% if page_obj.has_other_pages %}
+    <div class="saas-card-body border-top py-3 d-flex justify-content-between align-items-center">
+      <small class="text-muted">
+        Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+      </small>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if role_filter %}&role={{ role_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if admin_filter %}&admin={{ admin_filter }}{% endif %}">&laquo;</a></li>
+        {% endif %}
+        {% for p in page_obj.paginator.page_range %}
+          <li class="page-item {% if page_obj.number == p %}active{% endif %}">
+            <a class="page-link" href="?page={{ p }}{% if search_query %}&q={{ search_query }}{% endif %}{% if role_filter %}&role={{ role_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if admin_filter %}&admin={{ admin_filter }}{% endif %}">{{ p }}</a>
+          </li>
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if role_filter %}&role={{ role_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if admin_filter %}&admin={{ admin_filter }}{% endif %}">&raquo;</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

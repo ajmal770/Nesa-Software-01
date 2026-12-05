@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}All Tasks | TaskFlow Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold text-dark mb-1">Tasks Directory</h3>
+    <p class="text-muted small mb-0">Total tasks in view: {{ total_count }}</p>
+  </div>
+  {% if is_superadmin or is_admin %}
+    <a href="{% url 'assign_task' %}" class="btn btn-primary">
+      <i class="bi bi-plus-circle-fill me-1"></i> Assign New Task
+    </a>
+  {% endif %}
+</div>
+
+<!-- SEARCH & FILTERS -->
+<div class="saas-card mb-4">
+  <div class="saas-card-body p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" value="{{ search_query }}" class="form-control border-start-0" placeholder="Search tasks by title, description, assignee...">
+        </div>
+      </div>
+      <div class="col-md-2">
+        <select name="status" class="form-select">
+          <option value="">All Statuses</option>
+          <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+          <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+          <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="priority" class="form-select">
+          <option value="">All Priorities</option>
+          <option value="urgent" {% if priority_filter == 'urgent' %}selected{% endif %}>Urgent</option>
+          <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High</option>
+          <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+          <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="review_status" class="form-select">
+          <option value="">All Review States</option>
+          <option value="under_review" {% if review_filter == 'under_review' %}selected{% endif %}>Under Review</option>
+          <option value="approved" {% if review_filter == 'approved' %}selected{% endif %}>Approved</option>
+          <option value="rejected" {% if review_filter == 'rejected' %}selected{% endif %}>Changes Requested</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        {% if search_query or status_filter or priority_filter or review_filter %}
+          <a href="{% url 'all_tasks' %}" class="btn btn-outline-secondary" title="Clear Filters"><i class="bi bi-x-lg"></i></a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- TASKS TABLE -->
+<div class="saas-card">
+  <div class="table-responsive">
+    <table class="saas-table">
+      <thead>
+        <tr>
+          <th>Task Title</th>
+          <th>Assignee</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Progress</th>
+          <th>Due Date</th>
+          <th>Review</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for task in page_obj %}
+          <tr>
+            <td>
+              <a href="{% url 'task_detail' task.id %}" class="fw-semibold text-dark text-decoration-none">
+                {{ task.title }}
+              </a>
+              {% if task.due_date and task.due_date < today and task.status != 'completed' %}
+                <span class="badge bg-danger ms-1">Overdue</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge bg-light text-dark border">
+                <i class="bi bi-person me-1"></i>{{ task.assigned_to.username }}
+              </span>
+            </td>
+            <td>
+              <span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span>
+            </td>
+            <td>
+              <span class="badge badge-{{ task.status }}">{{ task.get_status_display }}</span>
+            </td>
+            <td style="min-width: 120px;">
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress flex-grow-1" style="height: 6px;">
+                  <div class="progress-bar bg-primary" role="progressbar" aria-valuenow="{{ task.progress }}" aria-valuemin="0" aria-valuemax="100" data-progress="{{ task.progress }}"></div>
+                </div>
+                <span class="small fw-semibold text-muted">{{ task.progress }}%</span>
+              </div>
+            </td>
+            <td>
+              {% if task.due_date %}
+                <small class="{% if task.due_date < today and task.status != 'completed' %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                  {{ task.due_date|date:"M d, Y" }}
+                </small>
+              {% else %}
+                <small class="text-muted">None</small>
+              {% endif %}
+            </td>
+            <td>
+              {% if task.review_status != 'none' %}
+                <span class="badge badge-{{ task.review_status }}">{{ task.get_review_status_display }}</span>
+              {% else %}
+                <span class="text-muted small">-</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <a href="{% url 'task_detail' task.id %}" class="btn btn-light border" title="View Details">
+                  <i class="bi bi-eye"></i>
+                </a>
+                {% if is_superadmin or is_admin %}
+                  <a href="{% url 'edit_task' task.id %}" class="btn btn-light border" title="Edit Task">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <a href="{% url 'delete_task' task.id %}" class="btn btn-light border text-danger" title="Delete Task">
+                    <i class="bi bi-trash"></i>
+                  </a>
+                {% elif task.assigned_to == request.user and task.status != 'completed' %}
+                  <a href="{% url 'complete_task' task.id %}" class="btn btn-success" title="Complete Task">
+                    <i class="bi bi-check-lg"></i>
+                  </a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-5">No tasks found matching your filter criteria.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PAGINATION -->
+  {% if page_obj.has_other_pages %}
+    <div class="saas-card-body border-top py-3 d-flex justify-content-between align-items-center">
+      <small class="text-muted">
+        Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+      </small>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if priority_filter %}&priority={{ priority_filter }}{% endif %}{% if review_filter %}&review_status={{ review_filter }}{% endif %}">&laquo;</a></li>
+        {% endif %}
+        {% for p in page_obj.paginator.page_range %}
+          <li class="page-item {% if page_obj.number == p %}active{% endif %}">
+            <a class="page-link" href="?page={{ p }}{% if search_query %}&q={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if priority_filter %}&priority={{ priority_filter }}{% endif %}{% if review_filter %}&review_status={{ review_filter }}{% endif %}">{{ p }}</a>
+          </li>
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if priority_filter %}&priority={{ priority_filter }}{% endif %}{% if review_filter %}&review_status={{ review_filter }}{% endif %}">&raquo;</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

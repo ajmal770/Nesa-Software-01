@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+
+{% block title %}Task #{{ task.id }}: {{ task.title }} | TaskFlow Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div class="d-flex align-items-center gap-2">
+    <a href="{% url 'all_tasks' %}" class="btn btn-light border btn-sm" title="Back to All Tasks">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <h3 class="fw-bold text-dark mb-0">Task #{{ task.id }}: {{ task.title }}</h3>
+  </div>
+  <div class="d-flex gap-2">
+    {% if can_edit %}
+      <a href="{% url 'edit_task' task.id %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-pencil me-1"></i> Edit Task
+      </a>
+    {% endif %}
+    {% if task.assigned_to == request.user and task.status != 'completed' %}
+      <a href="{% url 'complete_task' task.id %}" class="btn btn-success btn-sm">
+        <i class="bi bi-check2-circle me-1"></i> Submit Completion
+      </a>
+    {% endif %}
+    {% if can_delete %}
+      <a href="{% url 'delete_task' task.id %}" class="btn btn-outline-danger btn-sm">
+        <i class="bi bi-trash me-1"></i> Delete
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <!-- LEFT: MAIN TASK DETAILS, REVIEW, COMMENTS, ATTACHMENTS -->
+  <div class="col-lg-8">
+    <!-- Main Task Info Card -->
+    <div class="saas-card mb-4">
+      <div class="saas-card-header">
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }} Priority</span>
+          <span class="badge badge-{{ task.status }}">{{ task.get_status_display }}</span>
+          {% if task.review_status != 'none' %}
+            <span class="badge badge-{{ task.review_status }}">Review: {{ task.get_review_status_display }}</span>
+          {% endif %}
+        </div>
+        <small class="text-muted">Created {{ task.created_at|date:"M d, Y" }}</small>
+      </div>
+      <div class="saas-card-body">
+        <h5 class="fw-bold mb-3">Description</h5>
+        <div class="bg-light p-3 rounded-3 mb-4 text-secondary" style="white-space: pre-line;">
+          {{ task.description|default:"No description provided." }}
+        </div>
+
+        <!-- Progress Bar & Inline Update (if assigned user) -->
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-semibold small">Task Progress</span>
+            <span class="fw-bold small text-primary">{{ task.progress }}%</span>
+          </div>
+          <div class="progress mb-2" style="height: 10px;">
+            <div class="progress-bar bg-primary" role="progressbar" aria-valuenow="{{ task.progress }}" aria-valuemin="0" aria-valuemax="100" data-progress="{{ task.progress }}"></div>
+          </div>
+
+          {% if task.assigned_to == request.user and task.status != 'completed' %}
+            <form method="post" action="{% url 'update_task_progress' task.id %}" class="d-flex align-items-center gap-2 mt-2">
+              {% csrf_token %}
+              <input type="range" class="form-range flex-grow-1" name="progress" min="0" max="100" value="{{ task.progress }}" oninput="this.nextElementSibling.value = this.value + '%'">
+              <output class="small fw-bold text-primary" style="width: 45px;">{{ task.progress }}%</output>
+              <button type="submit" class="btn btn-outline-primary btn-sm">Update Progress</button>
+            </form>
+          {% endif %}
+        </div>
+
+        <!-- Completion Report Section (if completed) -->
+        {% if task.status == 'completed' or task.completion_report %}
+          <div class="border rounded-3 p-3 bg-success-subtle border-success-subtle mb-4">
+            <h6 class="fw-bold text-success mb-2">
+              <i class="bi bi-file-earmark-check-fill me-1"></i> Completion Report
+            </h6>
+            <p class="mb-2 text-dark">{{ task.completion_report }}</p>
+            <div class="d-flex gap-4 text-muted small">
+              <span><strong>Worked Hours:</strong> {{ task.worked_hours }} hrs</span>
+              {% if task.completed_at %}
+                <span><strong>Completed On:</strong> {{ task.completed_at|date:"M d, Y H:i" }}</span>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Review Feedback Section (if rejected or approved) -->
+        {% if task.review_feedback %}
+          <div class="border rounded-3 p-3 {% if task.review_status == 'rejected' %}bg-danger-subtle border-danger-subtle{% else %}bg-info-subtle border-info-subtle{% endif %} mb-4">
+            <h6 class="fw-bold {% if task.review_status == 'rejected' %}text-danger{% else %}text-info{% endif %} mb-1">
+              <i class="bi bi-chat-quote-fill me-1"></i> Review Feedback
+            </h6>
+            <p class="mb-0 text-dark">{{ task.review_feedback }}</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ADMIN REVIEW ACTION CARD -->
+    {% if can_review and task.status == 'completed' and task.review_status == 'under_review' %}
+      <div class="saas-card border-warning mb-4 shadow-sm">
+        <div class="saas-card-header bg-warning-subtle">
+          <h5 class="saas-card-title text-dark">
+            <i class="bi bi-clipboard-check text-warning"></i> Task Review & Approval
+          </h5>
+        </div>
+        <div class="saas-card-body">
+          <p class="text-muted small">The assignee has submitted this task for review. Provide feedback and choose to approve or request changes.</p>
+          <form method="post" action="{% url 'review_task' task.id %}">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Feedback / Review Notes</label>
+              <textarea name="review_feedback" rows="3" class="form-control" placeholder="Provide constructive feedback for the assignee (required if requesting changes)..."></textarea>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="submit" name="action" value="approve" class="btn btn-success">
+                <i class="bi bi-check-circle me-1"></i> Approve Task
+              </button>
+              <button type="submit" name="action" value="reject" class="btn btn-warning text-dark">
+                <i class="bi bi-arrow-repeat me-1"></i> Request Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- COMMENTS SECTION -->
+    <div class="saas-card mb-4">
+      <div class="saas-card-header">
+        <h5 class="saas-card-title">
+          <i class="bi bi-chat-left-text text-primary"></i> Comments ({{ comments.count }})
+        </h5>
+      </div>
+      <div class="saas-card-body">
+        <div class="comments-thread mb-4">
+          {% for c in comments %}
+            <div class="d-flex gap-3 mb-3 pb-3 border-bottom">
+              <span class="avatar flex-shrink-0" style="width: 36px; height: 36px; font-size: 0.85rem;">
+                {{ c.author.username|make_list|first|upper }}
+              </span>
+              <div class="flex-grow-1">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="fw-semibold text-dark">{{ c.author.username }}</span>
+                  <small class="text-muted">{{ c.created_at|date:"M d, Y H:i" }}</small>
+                </div>
+                <div class="text-secondary small">{{ c.comment }}</div>
+              </div>
+            </div>
+          {% empty %}
+            <div class="text-center text-muted py-3 small">No comments on this task yet.</div>
+          {% endfor %}
+        </div>
+
+        <!-- Add Comment Form -->
+        <form method="post" action="{% url 'add_task_comment' task.id %}">
+          {% csrf_token %}
+          <div class="mb-2">
+            <textarea name="comment" rows="2" class="form-control" placeholder="Write a comment or query..." required></textarea>
+          </div>
+          <div class="text-end">
+            <button type="submit" class="btn btn-primary btn-sm">
+              <i class="bi bi-send me-1"></i> Post Comment
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ATTACHMENTS SECTION -->
+    <div class="saas-card mb-4">
+      <div class="saas-card-header">
+        <h5 class="saas-card-title">
+          <i class="bi bi-paperclip text-primary"></i> Attachments ({{ attachments.count }})
+        </h5>
+      </div>
+      <div class="saas-card-body">
+        <div class="list-group mb-3">
+          {% for att in attachments %}
+            <div class="list-group-item d-flex justify-content-between align-items-center p-3">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-file-earmark-text fs-4 text-primary"></i>
+                <div>
+                  <a href="{{ att.file.url }}" target="_blank" class="fw-semibold text-dark text-decoration-none">
+                    {{ att.filename|default:att.file.name }}
+                  </a>
+                  <div class="small text-muted">Uploaded by {{ att.uploaded_by.username }} &bull; {{ att.uploaded_at|date:"M d, Y" }}</div>
+                </div>
+              </div>
+              <a href="{{ att.file.url }}" download class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download"></i>
+              </a>
+            </div>
+          {% empty %}
+            <div class="text-center text-muted py-3 small">No files attached to this task.</div>
+          {% endfor %}
+        </div>
+
+        <!-- Upload Attachment Form -->
+        <form method="post" action="{% url 'upload_task_attachment' task.id %}" enctype="multipart/form-data" class="d-flex gap-2">
+          {% csrf_token %}
+          <input type="file" name="attachment" required class="form-control form-control-sm">
+          <button type="submit" class="btn btn-outline-primary btn-sm flex-shrink-0">Upload File</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: TASK METADATA & AUDIT TIMELINE -->
+  <div class="col-lg-4">
+    <!-- Meta Info Card -->
+    <div class="saas-card mb-4">
+      <div class="saas-card-header">
+        <h5 class="saas-card-title"><i class="bi bi-info-circle text-primary"></i> Task Details</h5>
+      </div>
+      <div class="saas-card-body p-0">
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item p-3 d-flex justify-content-between">
+            <span class="text-muted">Assigned To:</span>
+            <span class="fw-semibold text-dark">{{ task.assigned_to.username }}</span>
+          </li>
+          <li class="list-group-item p-3 d-flex justify-content-between">
+            <span class="text-muted">Created By:</span>
+            <span class="fw-semibold text-dark">{{ task.created_by.username|default:"System" }}</span>
+          </li>
+          <li class="list-group-item p-3 d-flex justify-content-between">
+            <span class="text-muted">Start Date:</span>
+            <span class="fw-semibold text-dark">{{ task.start_date|date:"M d, Y"|default:"Not specified" }}</span>
+          </li>
+          <li class="list-group-item p-3 d-flex justify-content-between">
+            <span class="text-muted">Due Date:</span>
+            <span class="fw-semibold text-dark">{{ task.due_date|date:"M d, Y"|default:"No deadline" }}</span>
+          </li>
+          <li class="list-group-item p-3 d-flex justify-content-between">
+            <span class="text-muted">Last Updated:</span>
+            <span class="fw-semibold text-dark">{{ task.updated_at|date:"M d, Y H:i" }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Audit History Timeline -->
+    <div class="saas-card">
+      <div class="saas-card-header">
+        <h5 class="saas-card-title"><i class="bi bi-clock-history text-primary"></i> History & Activity</h5>
+      </div>
+      <div class="saas-card-body p-3">
+        <div class="timeline small">
+          {% for h in history %}
+            <div class="mb-3 pb-2 border-bottom">
+              <div class="d-flex justify-content-between fw-semibold">
+                <span>{{ h.action }}</span>
+                <span class="text-muted" style="font-size: 0.75rem;">{{ h.timestamp|timesince }} ago</span>
+              </div>
+              <div class="text-muted mt-1">{{ h.details }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">By {{ h.performed_by.username|default:"System" }}</div>
+            </div>
+          {% empty %}
+            <div class="text-center text-muted small">No history logged yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

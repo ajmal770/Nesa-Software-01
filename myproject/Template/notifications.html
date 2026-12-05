@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+
+{% block title %}Notifications Center | TaskFlow Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold text-dark mb-1">Notifications Center</h3>
+    <p class="text-muted small mb-0">Stay updated with task assignments, reviews, and status changes</p>
+  </div>
+
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="btn-group btn-group-sm" role="group" aria-label="Filter notifications">
+      <a href="{% url 'notifications_list' %}" class="btn {% if filter_mode != 'unread' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        All
+      </a>
+      <a href="{% url 'notifications_list' %}?filter=unread" class="btn {% if filter_mode == 'unread' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        Unread{% if unread_notifications_count > 0 %} ({{ unread_notifications_count }}){% endif %}
+      </a>
+    </div>
+
+    {% if unread_notifications_count > 0 %}
+      <form method="post" action="{% url 'mark_all_notifications_read' %}" class="m-0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-check2-all me-1"></i> Mark All as Read
+        </button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="saas-card">
+  <div class="saas-card-body p-0">
+    <div class="list-group list-group-flush">
+      {% for notif in page_obj %}
+        <div class="list-group-item notif-item d-flex align-items-start gap-3 {% if not notif.is_read %}notif-item--unread{% endif %}">
+          <div class="notif-icon-box {% if notif.notification_type == 'task_approved' %}bg-success-subtle text-success{% elif notif.notification_type == 'task_rejected' %}bg-danger-subtle text-danger{% elif notif.notification_type == 'review_submitted' %}bg-warning-subtle text-warning{% elif notif.notification_type == 'comment_added' %}bg-info-subtle text-info{% elif not notif.is_read %}bg-primary-subtle text-primary{% else %}bg-secondary-subtle text-secondary{% endif %}">
+            {% if notif.notification_type == 'task_assigned' %}
+              <i class="bi bi-pin-angle-fill"></i>
+            {% elif notif.notification_type == 'task_approved' %}
+              <i class="bi bi-check-circle-fill"></i>
+            {% elif notif.notification_type == 'task_rejected' %}
+              <i class="bi bi-arrow-repeat"></i>
+            {% elif notif.notification_type == 'review_submitted' %}
+              <i class="bi bi-clipboard-check-fill"></i>
+            {% elif notif.notification_type == 'comment_added' %}
+              <i class="bi bi-chat-dots-fill"></i>
+            {% else %}
+              <i class="bi bi-bell-fill"></i>
+            {% endif %}
+          </div>
+
+          <div class="flex-grow-1 min-w-0">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+              <div class="d-flex align-items-center gap-2">
+                <h6 class="text-dark mb-0 {% if not notif.is_read %}fw-bold{% else %}fw-semibold{% endif %}">
+                  {{ notif.title }}
+                </h6>
+                {% if not notif.is_read %}
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill" style="font-size: 0.7rem;">New</span>
+                {% endif %}
+              </div>
+              <small class="text-muted">{{ notif.created_at|timesince }} ago</small>
+            </div>
+
+            <p class="text-secondary small mb-2">{{ notif.message }}</p>
+
+            <div class="d-flex flex-wrap gap-2">
+              {% if notif.task %}
+                <a href="{% url 'mark_notification_read' notif.id %}" class="btn btn-primary btn-sm px-2 py-1">
+                  <i class="bi bi-box-arrow-up-right me-1"></i> View Related Task
+                </a>
+              {% endif %}
+              {% if not notif.is_read %}
+                <a href="{% url 'mark_notification_read' notif.id %}?stay=1" class="btn btn-light border btn-sm px-2 py-1">
+                  <i class="bi bi-check2 me-1"></i> Mark as Read
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="text-center text-muted py-5 px-3">
+          <div class="notif-icon-box bg-secondary-subtle text-secondary mx-auto mb-3" style="width: 56px; height: 56px; font-size: 1.5rem;">
+            <i class="bi bi-bell-slash"></i>
+          </div>
+          <h6 class="fw-semibold text-dark">
+            {% if filter_mode == 'unread' %}No unread notifications{% else %}No notifications yet{% endif %}
+          </h6>
+          <p class="small text-muted mb-0">
+            {% if filter_mode == 'unread' %}
+              You're all caught up! Switch to "All" to view past notifications.
+            {% else %}
+              You will be alerted here when tasks are assigned, reviewed, or updated.
+            {% endif %}
+          </p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="saas-card-body border-top py-3 d-flex justify-content-between align-items-center">
+      <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if filter_mode == 'unread' %}&filter=unread{% endif %}">&laquo;</a></li>
+        {% endif %}
+        {% for p in page_obj.paginator.page_range %}
+          <li class="page-item {% if page_obj.number == p %}active{% endif %}">
+            <a class="page-link" href="?page={{ p }}{% if filter_mode == 'unread' %}&filter=unread{% endif %}">{{ p }}</a>
+          </li>
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if filter_mode == 'unread' %}&filter=unread{% endif %}">&raquo;</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
