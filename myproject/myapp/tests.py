@@ -503,3 +503,82 @@ class NavigationAndNotificationTests(TestCase):
         self.assertRedirects(stay_resp, reverse('notifications_list'))
         self.notif.refresh_from_db()
         self.assertTrue(self.notif.is_read)
+
+
+class ProfileOneTimeUsernameTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username='initial_user',
+            email='initial@example.com',
+            first_name='Initial',
+            last_name='User',
+            password='UserPassword123!',
+            role='user',
+        )
+        self.other_user = User.objects.create_user(
+            username='taken_name',
+            email='taken@example.com',
+            password='UserPassword123!',
+            role='user',
+        )
+        self.client.login(username='initial_user', password='UserPassword123!')
+
+    def test_updating_other_profile_fields_preserves_one_time_username_edit(self):
+        resp = self.client.post(reverse('profile'), {
+            'username': 'initial_user',
+            'first_name': 'Updated',
+            'last_name': 'Name',
+            'email': 'initial@example.com',
+        }, follow=True)
+        self.assertEqual(resp.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, 'Updated')
+        self.assertEqual(self.user.username, 'initial_user')
+        self.assertFalse(self.user.username_changed)
+
+    def test_username_can_be_changed_once_then_locked(self):
+        # First visit shows editable username hint
+        get_resp = self.client.get(reverse('profile'))
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertContains(get_resp, 'You can change your username only once.')
+        self.assertNotContains(get_resp, 'Cannot be changed')
+
+        # Duplicate username fails without marking username_changed
+        dup_resp = self.client.post(reverse('profile'), {
+            'username': 'taken_name',
+            'first_name': 'Initial',
+            'last_name': 'User',
+            'email': 'initial@example.com',
+        })
+        self.assertEqual(dup_resp.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, 'initial_user')
+        self.assertFalse(self.user.username_changed)
+
+        # Valid first-time username change succeeds and locks further changes
+        ok_resp = self.client.post(reverse('profile'), {
+            'username': 'renamed_user',
+            'first_name': 'Initial',
+            'last_name': 'User',
+            'email': 'initial@example.com',
+        }, follow=True)
+        self.assertEqual(ok_resp.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, 'renamed_user')
+        self.assertTrue(self.user.username_changed)
+        self.assertContains(ok_resp, 'Cannot be changed')
+        self.assertContains(ok_resp, 'Your one-time username change has been used.')
+
+        # Second attempt to change username is ignored; other fields still update
+        second_resp = self.client.post(reverse('profile'), {
+            'username': 'second_rename',
+            'first_name': 'Final',
+            'last_name': 'User',
+            'email': 'initial@example.com',
+        }, follow=True)
+        self.assertEqual(second_resp.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, 'renamed_user')
+        self.assertEqual(self.user.first_name, 'Final')
+        self.assertTrue(self.user.username_changed)

@@ -3,49 +3,54 @@
 {% block title %}My Profile | TaskFlow Pro{% endblock %}
 
 {% block content %}
-<div class="row">
+<div class="row g-4 align-items-stretch">
   <!-- Profile Sidebar Info -->
-  <div class="col-lg-4 col-md-5 mb-4">
-    <div class="saas-card text-center">
-      <div class="saas-card-body py-4">
-        <div class="avatar fs-2 mb-3" style="width: 80px; height: 80px;">
+  <div class="col-lg-4 col-md-5 d-flex flex-column gap-4">
+    <div class="saas-card text-center mb-0">
+      <div class="saas-card-body p-4">
+        <div class="avatar profile-avatar mb-3">
           {{ request.user.username|make_list|first|upper }}
         </div>
-        <h4 class="fw-bold mb-1">{{ request.user.get_full_name|default:request.user.username }}</h4>
-        <div class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 mb-3">
+        <h4 class="fw-bold text-dark mb-2">{{ request.user.get_full_name|default:request.user.username }}</h4>
+        <div class="profile-role-badge mb-3">
           {{ request.user.get_role_display }}
         </div>
-        <p class="text-muted small mb-4">
+        <p class="text-muted small mb-0 text-break">
           <i class="bi bi-envelope me-1"></i> {{ request.user.email|default:"No email set" }}
         </p>
 
-        <div class="d-flex justify-content-around border-top pt-3 text-start">
+        <div class="profile-stats">
           {% if request.user.role == 'admin' %}
-            <div>
-              <div class="fs-5 fw-bold text-dark">{{ assigned_team_count }}</div>
-              <small class="text-muted">Team Members</small>
+            <div class="profile-stat-item">
+              <div class="profile-stat-value">{{ assigned_team_count }}</div>
+              <span class="profile-stat-label">Team Members</span>
             </div>
           {% endif %}
-          <div>
-            <div class="fs-5 fw-bold text-dark">{{ assigned_tasks_count }}</div>
-            <small class="text-muted">Assigned Tasks</small>
+          <div class="profile-stat-item">
+            <div class="profile-stat-value">{{ assigned_tasks_count }}</div>
+            <span class="profile-stat-label">Assigned Tasks</span>
           </div>
-          <div>
-            <div class="fs-5 fw-bold text-dark">
+          <div class="profile-stat-item">
+            <div class="profile-stat-value">
               {% if request.user.is_active %}<span class="text-success">Active</span>{% else %}<span class="text-danger">Inactive</span>{% endif %}
             </div>
-            <small class="text-muted">Status</small>
+            <span class="profile-stat-label">Status</span>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Quick Security Link -->
-    <div class="saas-card">
-      <div class="saas-card-body">
-        <h6 class="fw-bold mb-2"><i class="bi bi-shield-check text-success me-1"></i> Account Security</h6>
+    <div class="saas-card mb-0">
+      <div class="saas-card-body p-4">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="profile-security-icon bg-success-subtle text-success">
+            <i class="bi bi-shield-check"></i>
+          </span>
+          <h6 class="fw-bold text-dark mb-0">Account Security</h6>
+        </div>
         <p class="text-muted small mb-3">Keep your login credentials secure. Regularly update your password.</p>
-        <a href="{% url 'password_change' %}" class="btn btn-outline-primary btn-sm w-100">
+        <a href="{% url 'password_change' %}" class="btn btn-outline-primary w-100 profile-security-btn">
           <i class="bi bi-key me-1"></i> Change Password
         </a>
       </div>
@@ -54,47 +59,61 @@
 
   <!-- Profile Details / Edit Form -->
   <div class="col-lg-8 col-md-7">
-    <div class="saas-card">
+    <div class="saas-card h-100 mb-0 d-flex flex-column">
       <div class="saas-card-header">
         <h5 class="saas-card-title">
           <i class="bi bi-person-gear text-primary"></i> Profile Information
         </h5>
       </div>
-      <div class="saas-card-body">
-        <form method="post" enctype="multipart/form-data">
+      <div class="saas-card-body p-4 flex-grow-1 d-flex flex-column">
+        <form method="post" enctype="multipart/form-data" class="d-flex flex-column flex-grow-1">
           {% csrf_token %}
 
-          <div class="row">
-            <div class="col-md-6 mb-3">
-              <label class="form-label fw-semibold small">First Name</label>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small mb-1">First Name</label>
               {{ form.first_name }}
-              {% if form.first_name.errors %}<div class="text-danger small">{{ form.first_name.errors }}</div>{% endif %}
+              {% if form.first_name.errors %}<div class="text-danger small mt-1">{{ form.first_name.errors }}</div>{% endif %}
             </div>
-            <div class="col-md-6 mb-3">
-              <label class="form-label fw-semibold small">Last Name</label>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small mb-1">Last Name</label>
               {{ form.last_name }}
-              {% if form.last_name.errors %}<div class="text-danger small">{{ form.last_name.errors }}</div>{% endif %}
+              {% if form.last_name.errors %}<div class="text-danger small mt-1">{{ form.last_name.errors }}</div>{% endif %}
             </div>
           </div>
 
           <div class="mb-3">
-            <label class="form-label fw-semibold small">Email Address</label>
+            <label class="form-label fw-semibold small mb-1">Email Address</label>
             {{ form.email }}
-            {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors }}</div>{% endif %}
+            {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors }}</div>{% endif %}
           </div>
 
-          <div class="row">
-            <div class="col-md-6 mb-3">
-              <label class="form-label fw-semibold small text-muted">Username (Cannot be changed)</label>
-              <input type="text" class="form-control bg-light" value="{{ request.user.username }}" disabled>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small mb-1 {% if request.user.username_changed %}text-muted{% endif %}" for="{{ form.username.id_for_label }}">
+                Username
+                {% if request.user.username_changed %}
+                  <span class="text-muted fw-normal">(Cannot be changed)</span>
+                {% else %}
+                  <span class="text-primary fw-normal">(Editable once)</span>
+                {% endif %}
+              </label>
+              {{ form.username }}
+              {% if form.username.errors %}
+                <div class="text-danger small mt-1">{{ form.username.errors }}</div>
+              {% elif request.user.username_changed %}
+                <div class="form-text small">Your one-time username change has been used.</div>
+              {% else %}
+                <div class="form-text small">You can change your username only once.</div>
+              {% endif %}
             </div>
-            <div class="col-md-6 mb-3">
-              <label class="form-label fw-semibold small text-muted">Assigned Admin</label>
-              <input type="text" class="form-control bg-light" value="{{ request.user.assigned_admin.username|default:'None' }}" disabled>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small text-muted mb-1">Assigned Admin</label>
+              <input type="text" class="form-control profile-readonly-input" value="{{ request.user.assigned_admin.username|default:'None' }}" disabled>
             </div>
           </div>
 
-          <div class="text-end mt-4">
+          <div class="profile-form-footer">
             <button type="submit" class="btn btn-primary">
               <i class="bi bi-save me-1"></i> Save Changes
             </button>

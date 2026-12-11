@@ -36,6 +36,7 @@ class CustomUser(AbstractUser):
     phone_number = models.CharField(max_length=25, blank=True, null=True)
     avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
     department = models.CharField(max_length=100, blank=True, null=True)
+    username_changed = models.BooleanField(default=False)
 
     objects = CustomUserManager()
     tasks: Any  # Reverse ForeignKey relation from Task.assigned_to

@@ -8,7 +8,7 @@ from .models import CustomUser, Task, Notification, TaskComment, TaskAttachment,
 class CustomUserAdmin(UserAdmin):
     fieldsets: Any = UserAdmin.fieldsets + (  # type: ignore[override]
         ('Custom Profile Fields', {
-            'fields': ('role', 'assigned_admin', 'phone_number', 'department', 'avatar')
+            'fields': ('role', 'assigned_admin', 'phone_number', 'department', 'avatar', 'username_changed')
         }),
     )
     add_fieldsets: Any = UserAdmin.add_fieldsets + (  # type: ignore[override]

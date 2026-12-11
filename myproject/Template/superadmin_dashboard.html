@@ -3,20 +3,23 @@
 {% block title %}SuperAdmin Dashboard | TaskFlow Pro{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
     <h3 class="fw-bold text-dark mb-1">System Overview</h3>
     <p class="text-muted small mb-0">Live statistics and administration control center</p>
   </div>
-  <div class="d-flex gap-2">
-    <a href="{% url 'create_user' %}" class="btn btn-primary btn-sm">
-      <i class="bi bi-person-plus me-1"></i> Add User / Admin
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <a href="{% url 'create_user' %}" class="btn btn-primary team-header-btn">
+      <i class="bi bi-person-plus"></i>
+      <span>Add User / Admin</span>
     </a>
-    <a href="{% url 'assign_task' %}" class="btn btn-outline-primary btn-sm">
-      <i class="bi bi-plus-circle me-1"></i> Create Task
+    <a href="{% url 'assign_task' %}" class="team-header-btn team-header-btn--primary-outline">
+      <i class="bi bi-plus-circle"></i>
+      <span>Create Task</span>
     </a>
-    <a href="{% url 'export_tasks_csv' %}" class="btn btn-outline-secondary btn-sm">
-      <i class="bi bi-download me-1"></i> Export CSV
+    <a href="{% url 'export_tasks_csv' %}" class="team-header-btn team-header-btn--secondary">
+      <i class="bi bi-download"></i>
+      <span>Export CSV</span>
     </a>
   </div>
 </div>
@@ -24,54 +27,54 @@
 <!-- STATISTIC CARDS ROW -->
 <div class="row g-3 mb-4">
   <div class="col-xl-3 col-md-6">
-    <div class="stat-card">
-      <div>
+    <div class="stat-card team-stat-card">
+      <div class="team-stat-content">
         <div class="stat-value">{{ total_users }}</div>
         <div class="stat-label">Total Users</div>
-        <small class="text-muted">{{ active_users }} active • {{ total_admins }} admins</small>
+        <small class="team-stat-meta">{{ active_users }} active • {{ total_admins }} admins</small>
       </div>
-      <div class="stat-icon bg-primary-subtle text-primary">
+      <div class="stat-icon team-stat-icon team-stat-icon--primary">
         <i class="bi bi-people-fill"></i>
       </div>
     </div>
   </div>
 
   <div class="col-xl-3 col-md-6">
-    <div class="stat-card">
-      <div>
+    <div class="stat-card team-stat-card">
+      <div class="team-stat-content">
         <div class="stat-value">{{ total_tasks }}</div>
         <div class="stat-label">Total Tasks</div>
-        <small class="text-muted">{{ in_progress_tasks }} in progress • {{ pending_tasks }} pending</small>
+        <small class="team-stat-meta">{{ in_progress_tasks }} in progress • {{ pending_tasks }} pending</small>
       </div>
-      <div class="stat-icon bg-info-subtle text-info">
+      <div class="stat-icon team-stat-icon bg-info-subtle text-info">
         <i class="bi bi-kanban-fill"></i>
       </div>
     </div>
   </div>
 
   <div class="col-xl-3 col-md-6">
-    <div class="stat-card">
-      <div>
+    <div class="stat-card team-stat-card">
+      <div class="team-stat-content">
         <div class="stat-value text-success">{{ completion_rate }}%</div>
         <div class="stat-label">Completion Rate</div>
-        <small class="text-muted">{{ completed_tasks_count }} tasks completed</small>
+        <small class="team-stat-meta">{{ completed_tasks_count }} tasks completed</small>
       </div>
-      <div class="stat-icon bg-success-subtle text-success">
+      <div class="stat-icon team-stat-icon bg-success-subtle text-success">
         <i class="bi bi-check2-circle"></i>
       </div>
     </div>
   </div>
 
   <div class="col-xl-3 col-md-6">
-    <div class="stat-card">
-      <div>
+    <div class="stat-card team-stat-card">
+      <div class="team-stat-content">
         <div class="stat-value {% if overdue_tasks > 0 %}text-danger{% else %}text-muted{% endif %}">
           {{ overdue_tasks }}
         </div>
         <div class="stat-label">Overdue Tasks</div>
-        <small class="text-muted">{{ under_review_tasks }} awaiting review</small>
+        <small class="team-stat-meta">{{ under_review_tasks }} awaiting review</small>
       </div>
-      <div class="stat-icon bg-danger-subtle text-danger">
+      <div class="stat-icon team-stat-icon bg-danger-subtle text-danger">
         <i class="bi bi-alarm-fill"></i>
       </div>
     </div>
@@ -79,18 +82,18 @@
 </div>
 
 <!-- MAIN CONTENT ROW: RECENT TASKS & RECENT USERS -->
-<div class="row">
+<div class="row g-4 align-items-stretch">
   <!-- Recent Tasks -->
-  <div class="col-lg-8 mb-4">
-    <div class="saas-card">
+  <div class="col-lg-8 d-flex flex-column gap-4">
+    <div class="saas-card mb-0">
       <div class="saas-card-header">
         <h5 class="saas-card-title">
           <i class="bi bi-list-task text-primary"></i> Recent Tasks
         </h5>
-        <a href="{% url 'all_tasks' %}" class="small text-decoration-none fw-semibold">View All Tasks &rarr;</a>
+        <a href="{% url 'all_tasks' %}" class="saas-card-link">View All Tasks &rarr;</a>
       </div>
       <div class="table-responsive">
-        <table class="saas-table">
+        <table class="saas-table team-table">
           <thead>
             <tr>
               <th>Title</th>
@@ -105,13 +108,14 @@
             {% for task in recent_tasks %}
               <tr>
                 <td>
-                  <a href="{% url 'task_detail' task.id %}" class="fw-semibold text-dark text-decoration-none">
+                  <a href="{% url 'task_detail' task.id %}" class="team-task-title-link">
                     {{ task.title }}
                   </a>
                 </td>
                 <td>
-                  <span class="badge bg-light text-dark border">
-                    <i class="bi bi-person me-1"></i>{{ task.assigned_to.username }}
+                  <span class="team-assignee-pill">
+                    <i class="bi bi-person"></i>
+                    <span>{{ task.assigned_to.username }}</span>
                   </span>
                 </td>
                 <td>
@@ -122,20 +126,20 @@
                 </td>
                 <td>
                   {% if task.due_date %}
-                    <small class="text-muted">{{ task.due_date|date:"M d, Y" }}</small>
+                    <small class="text-muted text-nowrap">{{ task.due_date|date:"M d, Y" }}</small>
                   {% else %}
                     <small class="text-muted">None</small>
                   {% endif %}
                 </td>
                 <td class="text-end">
-                  <a href="{% url 'task_detail' task.id %}" class="btn btn-sm btn-light border" title="View Details">
+                  <a href="{% url 'task_detail' task.id %}" class="team-table-action-btn" title="View Details" aria-label="View Details">
                     <i class="bi bi-arrow-right"></i>
                   </a>
                 </td>
               </tr>
             {% empty %}
               <tr>
-                <td colspan="6" class="text-center text-muted py-4">No tasks found. Click "Create Task" to get started.</td>
+                <td colspan="6" class="text-center text-muted py-5">No tasks found. Click "Create Task" to get started.</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -144,15 +148,15 @@
     </div>
 
     <!-- Recent Users -->
-    <div class="saas-card">
+    <div class="saas-card mb-0 flex-grow-1 d-flex flex-column">
       <div class="saas-card-header">
         <h5 class="saas-card-title">
           <i class="bi bi-people text-primary"></i> Recently Joined Users
         </h5>
-        <a href="{% url 'users_list' %}" class="small text-decoration-none fw-semibold">Manage Users &rarr;</a>
+        <a href="{% url 'users_list' %}" class="saas-card-link">Manage Users &rarr;</a>
       </div>
-      <div class="table-responsive">
-        <table class="saas-table">
+      <div class="table-responsive flex-grow-1">
+        <table class="saas-table team-table">
           <thead>
             <tr>
               <th>User</th>
@@ -168,15 +172,15 @@
               <tr>
                 <td class="fw-semibold text-dark">
                   <div class="d-flex align-items-center gap-2">
-                    <span class="avatar" style="width: 28px; height: 28px; font-size: 0.75rem;">
+                    <span class="avatar sa-user-avatar">
                       {{ u.username|make_list|first|upper }}
                     </span>
-                    {{ u.username }}
+                    <span class="text-truncate">{{ u.username }}</span>
                   </div>
                 </td>
                 <td class="text-muted small">{{ u.email|default:"-" }}</td>
                 <td>
-                  <span class="badge {% if u.role == 'superadmin' %}bg-purple-subtle text-primary{% elif u.role == 'admin' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %} border">
+                  <span class="badge {% if u.role == 'superadmin' %}bg-purple-subtle border border-primary-subtle{% elif u.role == 'admin' %}bg-success-subtle text-success border border-success-subtle{% else %}bg-secondary-subtle text-secondary border{% endif %}">
                     {{ u.get_role_display }}
                   </span>
                 </td>
@@ -189,14 +193,14 @@
                   {% endif %}
                 </td>
                 <td class="text-end">
-                  <a href="{% url 'edit_user' u.id %}" class="btn btn-sm btn-light border" title="Edit User">
+                  <a href="{% url 'edit_user' u.id %}" class="team-table-action-btn" title="Edit User" aria-label="Edit User">
                     <i class="bi bi-pencil"></i>
                   </a>
                 </td>
               </tr>
             {% empty %}
               <tr>
-                <td colspan="6" class="text-center text-muted py-4">No users found.</td>
+                <td colspan="6" class="text-center text-muted py-5">No users found.</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -206,44 +210,44 @@
   </div>
 
   <!-- RIGHT COLUMN: RECENT ACTIVITY & QUICK ACTIONS -->
-  <div class="col-lg-4 mb-4">
+  <div class="col-lg-4 d-flex flex-column gap-4">
     <!-- Quick Actions Card -->
-    <div class="saas-card mb-4">
+    <div class="saas-card mb-0">
       <div class="saas-card-header">
         <h5 class="saas-card-title"><i class="bi bi-lightning-charge-fill text-warning"></i> Quick Actions</h5>
       </div>
-      <div class="saas-card-body d-flex flex-column gap-2">
-        <a href="{% url 'create_user' %}" class="btn btn-outline-primary text-start d-flex align-items-center justify-content-between p-2">
-          <span><i class="bi bi-person-plus me-2"></i> Create New User or Admin</span>
-          <i class="bi bi-chevron-right text-muted"></i>
+      <div class="saas-card-body d-flex flex-column gap-2 p-3">
+        <a href="{% url 'create_user' %}" class="sa-quick-action-btn">
+          <span><i class="bi bi-person-plus sa-quick-action-icon me-2"></i> Create New User or Admin</span>
+          <i class="bi bi-chevron-right sa-quick-action-chevron"></i>
         </a>
-        <a href="{% url 'assign_task' %}" class="btn btn-outline-primary text-start d-flex align-items-center justify-content-between p-2">
-          <span><i class="bi bi-plus-circle me-2"></i> Create and Assign Task</span>
-          <i class="bi bi-chevron-right text-muted"></i>
+        <a href="{% url 'assign_task' %}" class="sa-quick-action-btn">
+          <span><i class="bi bi-plus-circle sa-quick-action-icon me-2"></i> Create and Assign Task</span>
+          <i class="bi bi-chevron-right sa-quick-action-chevron"></i>
         </a>
-        <a href="{% url 'task_reports' %}" class="btn btn-outline-primary text-start d-flex align-items-center justify-content-between p-2">
-          <span><i class="bi bi-file-earmark-check me-2"></i> View Completed Reports</span>
-          <i class="bi bi-chevron-right text-muted"></i>
+        <a href="{% url 'task_reports' %}" class="sa-quick-action-btn">
+          <span><i class="bi bi-file-earmark-check sa-quick-action-icon me-2"></i> View Completed Reports</span>
+          <i class="bi bi-chevron-right sa-quick-action-chevron"></i>
         </a>
-        <a href="{% url 'analytics_view' %}" class="btn btn-outline-primary text-start d-flex align-items-center justify-content-between p-2">
-          <span><i class="bi bi-graph-up me-2"></i> System Analytics Dashboard</span>
-          <i class="bi bi-chevron-right text-muted"></i>
+        <a href="{% url 'analytics_view' %}" class="sa-quick-action-btn">
+          <span><i class="bi bi-graph-up sa-quick-action-icon me-2"></i> System Analytics Dashboard</span>
+          <i class="bi bi-chevron-right sa-quick-action-chevron"></i>
         </a>
       </div>
     </div>
 
     <!-- Recent System Activity -->
-    <div class="saas-card">
+    <div class="saas-card mb-0 flex-grow-1 d-flex flex-column">
       <div class="saas-card-header">
         <h5 class="saas-card-title"><i class="bi bi-activity text-primary"></i> Activity Log</h5>
       </div>
-      <div class="saas-card-body p-0">
+      <div class="saas-card-body p-0 flex-grow-1">
         <ul class="list-group list-group-flush small">
           {% for act in recent_activities %}
-            <li class="list-group-item p-3 border-bottom">
-              <div class="d-flex justify-content-between">
+            <li class="list-group-item sa-activity-item">
+              <div class="d-flex justify-content-between align-items-start gap-2">
                 <span class="fw-semibold text-dark">{{ act.action }}</span>
-                <span class="text-muted" style="font-size: 0.75rem;">{{ act.timestamp|timesince }} ago</span>
+                <span class="sa-activity-time">{{ act.timestamp|timesince }} ago</span>
               </div>
               <div class="text-muted mt-1">
                 {% if act.user %}<strong>{{ act.user.username }}</strong> &bull; {% endif %}
@@ -251,7 +255,7 @@
               </div>
             </li>
           {% empty %}
-            <li class="list-group-item p-3 text-center text-muted">No recent activity logs.</li>
+            <li class="list-group-item p-4 text-center text-muted">No recent activity logs.</li>
           {% endfor %}
         </ul>
       </div>

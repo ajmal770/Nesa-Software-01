@@ -184,12 +184,28 @@ UserForm = UserCreateForm
 class UserProfileForm(forms.ModelForm):
     class Meta:
         model = CustomUser
-        fields = ['first_name', 'last_name', 'email']
+        fields = ['username', 'first_name', 'last_name', 'email']
         widgets = {
+            'username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Username'}),
             'first_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'First Name'}),
             'last_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Last Name'}),
             'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Email Address'}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._original_username = self.instance.username if self.instance and self.instance.pk else None
+        if self.instance and self.instance.pk and self.instance.username_changed:
+            self.fields['username'].disabled = True
+            self.fields['username'].widget.attrs['class'] = 'form-control profile-readonly-input'
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        if not user.username_changed and self._original_username and user.username != self._original_username:
+            user.username_changed = True
+        if commit:
+            user.save()
+        return user
 
 
 class TaskForm(forms.ModelForm):

@@ -100,12 +100,15 @@ def profile_view(request):
     """User profile page with edit options."""
     user = request.user
     if request.method == 'POST':
+        old_username = user.username
         form = UserProfileForm(request.POST, request.FILES, instance=user)
         if form.is_valid():
-            form.save()
-            log_activity(user, "Updated Profile Details", "", request)
+            updated_user = form.save()
+            details = f"Username changed from {old_username} to {updated_user.username}" if updated_user.username != old_username else ""
+            log_activity(updated_user, "Updated Profile Details", details, request)
             messages.success(request, "Your profile has been updated successfully.")
             return redirect('profile')
+        user.refresh_from_db()
     else:
         form = UserProfileForm(instance=user)
 
